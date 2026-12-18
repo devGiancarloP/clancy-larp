@@ -143,6 +143,23 @@ pub(crate) struct Translated {
     pub(crate) kills: bool,
 }
 
+impl Translated {
+    /// Builds a linked per-pipeline translation inheriting metadata from `self`
+    /// with the pruned `host` shader output.
+    pub(crate) fn with_linked_host(&self, host: clancy_shader::emit::HostShader) -> Self {
+        Self {
+            host,
+            used: self.used.clone(),
+            stores: self.stores,
+            stores_by_address: self.stores_by_address,
+            stores_images: self.stores_images,
+            threads: self.threads,
+            replaced: false,
+            kills: self.kills,
+        }
+    }
+}
+
 impl Shader {
     /// The translation, made on first use; a shader that does not
     /// translate is logged once.
@@ -459,7 +476,7 @@ fn translate(container: &[u8], quad_masked: bool) -> Result<Translated, String> 
 }
 
 /// `f`'s result, or its panic as an error.
-fn panic_as_error<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+pub(crate) fn panic_as_error<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
         .unwrap_or_else(|panic| Err(format!("the translator panicked: {}", panic_message(panic.as_ref()))))
 }
